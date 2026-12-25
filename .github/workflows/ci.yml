@@ -1,0 +1,57 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  AGENTIC_WEB_COMMIT: 2775370b561495317472a1edaf879d1dbf28f353
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: |
+          shopt -s nullglob; t=(tests/*.test.mjs)
+          if [ ${#t[@]} -eq 0 ]; then echo "No tests yet."; else node --test "${t[@]}"; fi
+  build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Pinned agentic-web skill
+        run: |
+          git clone --filter=blob:none --quiet https://github.com/cognizant-ai-labs/agentic-web .aw
+          git -C .aw checkout --quiet "$AGENTIC_WEB_COMMIT"
+      - name: Runtime is the pinned copy, unchanged
+        run: diff -r .aw/skills/agentify-website/runtime runtime
+      - name: build_network --check
+        run: |
+          if grep -q TODO mesh_bulletin.hocon; then echo "mesh_bulletin.hocon is still the M1 placeholder; skipping."; exit 0; fi
+          node .aw/skills/agentify-website/scripts/build_network.mjs mesh_bulletin.hocon --manifest agent-manifest.json --runtime runtime --check
+  site-check:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Official conformance check against the live site
+        env:
+          LIVE_URL: ${{ vars.LIVE_URL }}
+        run: |
+          if [ -z "$LIVE_URL" ]; then echo "LIVE_URL is not set yet (no live origin); skipping."; exit 0; fi
+          git clone --filter=blob:none --quiet https://github.com/cognizant-ai-labs/agentic-web .aw
+          git -C .aw checkout --quiet "$AGENTIC_WEB_COMMIT"
+          cd .aw && npm install --no-audit --no-fund --silent 2>/dev/null || true
+          node conformance/check_site.mjs "$LIVE_URL"
