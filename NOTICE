@@ -1,0 +1,7 @@
+Mesh Bulletin
+Copyright 2026 Indica Independent Media
+
+This product includes the agentic-web browser runtime (runtime/), Copyright Cognizant AI Labs,
+licensed under the Apache License, Version 2.0 (runtime/LICENSE.txt). It is copied unchanged from
+https://github.com/cognizant-ai-labs/agentic-web/tree/2775370b561495317472a1edaf879d1dbf28f353/skills/agentify-website/runtime
+(commit 2775370b561495317472a1edaf879d1dbf28f353, 2026-12-25). Page, site-action and test templates come from the same commit.
