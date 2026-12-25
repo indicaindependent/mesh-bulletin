@@ -1,0 +1,8 @@
+{
+  "name": "warheatmap-mesh",
+  "compatibility_date": "2026-12-01",
+  "account_id": "91e3df7c6e6ad68916abed8239621648",
+  "assets": { "directory": "../mesh-dist", "not_found_handling": "404-page" },
+  "routes": [ { "pattern": "mesh.warheatmap.app", "custom_domain": true } ],
+  "workers_dev": true
+}

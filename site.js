@@ -36,6 +36,12 @@ export class AssistantMount {
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
+      // Site-owned model hand-off (js/model-handoff.js); the runtime stays unchanged.
+      try {
+        const { handOffModel } = await import("./js/model-handoff.js");
+        const h = await handOffModel();
+        if (h?.note && status) status.textContent = h.note;
+      } catch (e) { console.warn("model hand-off skipped:", e?.message || e); }
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
