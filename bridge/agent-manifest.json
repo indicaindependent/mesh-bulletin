@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "mesh_bulletin"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

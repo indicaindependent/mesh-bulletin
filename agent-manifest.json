@@ -1,74 +1,30 @@
 {
-  "brand": "Mesh Bulletin Assistant",
+  "brand": "mesh_bulletin by WarHeatMap Beam",
   "networks": [
     {
       "name": "mesh_bulletin",
-      "front_man": "bulletin_desk",
+      "front_man": "mesh_bulletin",
       "hocon": "./mesh_bulletin.network.json",
-      "description": "TODO: one sentence a visitor reads at the top of the chat.",
-      "tags": [
-        "agentified-website"
-      ],
+      "description": "Turns an urgent notice into one radio-ready X1 line (140 bytes max) and checks it. Any agentic website can call it.",
+      "tags": ["agentified-website", "offline", "lora", "meshcore", "humanitarian", "utility"],
       "sample_queries": [
-        "TODO: copy metadata.sample_queries from the HOCON"
+        "Turn this into a radio line: Water point, the north district water point is closed until Monday",
+        "Pack a notice titled Clinic: the regional clinic reopened today",
+        "Tell people to evacuate now"
       ]
     }
   ],
-  "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
-    "mock": false,
-    "byok_router": "https://api.otari.ai/api/v1"
-  },
+  "llm_router": { "base_url": "https://api.otari.ai/api/v1", "mock": false, "byok_router": "https://api.otari.ai/api/v1" },
   "allowed_peers": [],
-  "peer_policy": {
-    "mode": "closed",
-    "deny_origins": [],
-    "note": "Local agents and page-local actions only."
-  },
-  "agent_mcp": {
-    "protocol": "mesh-bulletin-agent-mcp/v1",
-    "network": "mesh_bulletin",
-    "front_man": "bulletin_desk",
-    "available": false,
-    "reason": "This is a static bundle; a public MCP facade requires an application host."
-  },
-  "theme": {
-    "primary": "#2563eb"
-  },
+  "peer_policy": { "mode": "closed", "deny_origins": [], "note": "mesh_bulletin calls no other site. Any site may call it." },
+  "agent_mcp": { "protocol": "beam-agent-mcp/v1", "network": "mesh_bulletin", "front_man": "mesh_bulletin", "available": false, "reason": "This is a static bundle; a public MCP facade requires an application host." },
+  "theme": { "primary": "#F5A524" },
   "linking": {
-    "protocol": "mesh-bulletin-link/v1",
-    "exports": [
-      {
-        "network": "mesh_bulletin",
-        "front_man": "bulletin_desk",
-        "aliases": [
-          "mesh_bulletin",
-          "bulletin_desk"
-        ],
-        "url": "mesh_bulletin"
-      }
-    ],
+    "protocol": "beam-link/v1",
+    "exports": [ { "network": "mesh_bulletin", "front_man": "mesh_bulletin", "aliases": ["mesh_bulletin"], "url": "mesh_bulletin" } ],
     "imports": [],
-    "link_updates": {
-      "mode": "browser-local"
-    }
+    "link_updates": { "mode": "browser-local" }
   },
-  "deployment": {
-    "mode": "static",
-    "self_contained_runtime": true,
-    "browser_mock": false,
-    "direct_byok": true,
-    "direct_mcp_requires_cors": true,
-    "public_mcp_facade": false
-  },
-  "actions": {
-    "version": 1,
-    "module": "./site-actions.js",
-    "bridge": "./bridge/action-bridge.html",
-    "agentTools": [
-      "<read_action>",
-      "<write_action>",
-      "<irreversible_action>"
-    ]
-  }
+  "deployment": { "mode": "static", "self_contained_runtime": true, "browser_mock": false, "direct_byok": true, "direct_mcp_requires_cors": true, "public_mcp_facade": false },
+  "actions": { "version": 1, "module": "./site-actions.js", "bridge": "./bridge/action-bridge.html", "agentTools": ["pack_notice"] }
 }
