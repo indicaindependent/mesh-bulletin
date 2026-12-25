@@ -9,6 +9,57 @@ function hostOf(url) {
   try { return new URL(url).host; } catch { return url || "?"; }
 }
 
+
+// Model hand-off (Beam, Dec 25 2026). A network names its model the way its default
+// router spells it (Otari: "alibaba/qwen3.8-flash"). A visitor who brings a key for
+// another provider (OpenRouter: "qwen/qwen3.8-flash") would otherwise get a 400 on the
+// first turn. Two steps, both without asking the visitor to read anything:
+// 1. a known spelling is swapped before the call;
+// 2. if the provider still says the model is unknown, its own /models list is read
+//    once, the same model (or a small fast one) is picked, and the turn is retried.
+// The choice is remembered for this page, so it happens at most once per provider.
+const MODEL_SWAPS = new Map(); // `${baseUrl} ${model}` -> substitute
+const KNOWN_SPELLINGS = [
+  { host: /(^|\.)openrouter\.ai$/, from: /^alibaba\//, to: "qwen/" },
+];
+const FAST_PICKS = [/qwen3[.\d]*-flash$/, /gemini-[.\d]+-flash$/, /gemini-[.\d]+-flash-lite$/, /gemini-flash-latest$/, /gpt-[.\d]+-mini$/, /gpt-oss-\d+b$/, /llama-[.\d]+-70b/, /flash/, /mini/];
+export function modelForRouter(model, baseUrl) {
+  const remembered = MODEL_SWAPS.get(`${baseUrl} ${model}`);
+  if (remembered) return remembered;
+  const host = hostOf(baseUrl) || "";
+  for (const k of KNOWN_SPELLINGS) if (k.host.test(host) && k.from.test(model)) return model.replace(k.from, k.to);
+  return model;
+}
+export function isUnknownModelReply(status, text) {
+  return (status === 400 || status === 404 || status === 422)
+    && /model/i.test(text || "") && /(not a valid|not found|does not exist|invalid|unknown|no endpoints|unsupported|no longer available|not available)/i.test(text || "");
+}
+// Newest first: "gemini-3.8-flash" before "gemini-2.5-flash", because providers retire old models.
+const versionOf = (id) => (String(id).match(/\d+(?:\.\d+)*/g) || ["0"]).map((v) => v.split(".").map(Number));
+function newerFirst(a, b) {
+  const va = versionOf(a)[0], vb = versionOf(b)[0];
+  for (let i = 0; i < Math.max(va.length, vb.length); i++) { const d = (vb[i] || 0) - (va[i] || 0); if (d) return d; }
+  return 0;
+}
+// Ordered candidates: the same model under the provider's spelling, then small fast ones, newest first.
+export function substituteCandidates(model, ids, tried = []) {
+  const list = (ids || []).map(String).filter((id) => id && !/:free$|:batch$|preview|exp|tts|image|audio|embed|live|vision|guard|whisper/i.test(id) && !tried.includes(id));
+  const tail = String(model).split("/").pop();
+  const out = list.filter((id) => id.split("/").pop() === tail);
+  for (const re of FAST_PICKS) out.push(...list.filter((id) => re.test(id) && !out.includes(id)).sort(newerFirst));
+  return out;
+}
+// busy: the last model was overloaded (503), so skip its whole tier (all "-flash" when a
+// "-flash" was busy) and go to the next tier, e.g. "-flash-lite", instead of the next version.
+export function pickSubstitute(model, ids, tried = [], busy = "") {
+  let list = substituteCandidates(model, ids, tried);
+  if (busy) {
+    const tier = FAST_PICKS.find((re) => re.test(busy));
+    if (tier) list = list.filter((id) => !tier.test(id));
+  }
+  return list[0] || "";
+}
+
 export function isMockResponse(configuredMock, routeKind, model) {
   return !!configuredMock || routeKind === "mock" || /neuro-san-mock/.test(model || "");
 }
@@ -66,8 +117,9 @@ export class LlmClient {
   // messages: [{role, content, tool_calls?, tool_call_id?, name?}]
   // tools: [{type:'function', function:{name, description, parameters}}]
   // onContentDelta: (text) => void  — streamed natural-language tokens
-  async chat({ model, messages, tools, origin, parentSpan, onContentDelta, signal }) {
+  async chat({ model, messages, tools, origin, parentSpan, onContentDelta, signal, _tried = [] }) {
     model = normalizeModelName(model);
+    if (!this.mock && !this.publisherFunded) model = modelForRouter(model, this.baseUrl);
     // A real (non-mock) router with no API key: refuse rather than forward the
     // placeholder "demo" to a live provider (which returns a confusing 401). This
     // happens e.g. when a shared/reloaded URL keeps the proxy router but no saved
@@ -138,6 +190,24 @@ export class LlmClient {
         if (this.publisherFunded && txt.trim() && (resp.headers.get("Content-Type") || "").startsWith("text/plain")) {
           this.trace?.update(span, { httpStatus: resp.status });
           throw new Error(txt.slice(0, 300));
+        }
+        // Model hand-off: the provider does not know this model name. Read its list once,
+        // pick the same model (or a small fast one), remember it, and retry this turn.
+        if (_tried.length < 3 && !this.mock && !this.publisherFunded && (isUnknownModelReply(resp.status, txt) || (_tried.length > 0 && resp.status === 503))) {
+          let ids = [];
+          try {
+            const lr = await fetch(`${this.baseUrl}/models`, { headers: this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}, signal });
+            if (lr.ok) ids = ((await lr.json())?.data || []).map((m) => m?.id).filter(Boolean);
+          } catch {}
+          const sub = pickSubstitute(_tried[0] || model, ids, [..._tried, model], resp.status === 503 ? model : "");
+          this.trace?.update(span, { httpStatus: resp.status, modelHandOff: sub ? `${model} -> ${sub}` : `${model}: no match in ${ids.length} models` });
+          if (sub && sub !== model) {
+            MODEL_SWAPS.set(`${this.baseUrl} ${_tried[0] || model}`, sub);
+            this.trace?.end(span, { finishReason: "model_hand_off", substitute: sub });
+            return this.chat({ model: sub, messages, tools, origin, parentSpan, onContentDelta, signal, _tried: [..._tried, model] });
+          }
+          this.trace?.end(span, { finishReason: "model_unavailable" });
+          throw new Error(`${hostOf(this.baseUrl)} doesn't offer the model this site uses (${model}), and no close match was found in your account's model list. Open ⚙ AI model settings and pick a model from the list; your key stays in this browser.`);
         }
         // The visitor gets a short message that says what to do. The trace keeps the
         // provider's reply, without the visitor's key if the provider repeats it.
