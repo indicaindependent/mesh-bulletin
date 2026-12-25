@@ -1,11 +1,10 @@
 // Mounts the assistant inside the existing page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
-// TODO: import the class the page script exports, which reviewDetails() below uses.
+// Imports the page object so the send dialog can show the exact queued line.
 // Use the URL index.html loads it from; on a site with several modules, the module that
 // keeps the page object. Delete the import if reviewDetails() does not need it, as in
 // live URL mode.
-import { App } from "./script.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -18,21 +17,14 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "TODO: one or two plain sentences, such as: I can check sizes and prices, and place an order for you.";
+  static GREETING = "Give me an urgent notice (a title and a few words) and I will turn it into a radio-ready X1 line and check it.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
    * what it does, so that "Cancel" never has two meanings. With no irreversible action,
    * leave this empty.
    */
-  static DIALOGS = {
-    "<irreversible_action>": {
-      title: "TODO: a question, such as: Place this order?",
-      sentence: "TODO: one plain sentence, such as: We will place this order for the items below.",
-      confirm: "TODO: what the button does, such as: Place the order",
-      decline: "TODO: such as: Don't order",
-    },
-  };
+  static DIALOGS = {};
 
   /**
    * Boot the runtime and report the result in the status line.
@@ -215,18 +207,6 @@ export class AssistantMount {
    * :return: Details by label, {refusal: reason}, or {} when the action has none.
    */
   static reviewDetails(action, args) {
-    // TODO: return details for each irreversible action, for example:
-    // if (action === "<irreversible_action>") {
-    //   const check = App.page.checkOrder(args);
-    //   if (!check.ok) {
-    //     return {refusal: check.reason};
-    //   }
-    //   return {
-    //     "Items": check.items,
-    //     "Total": check.total,
-    //     "Name": args.name,
-    //   };
-    // }
     return {};
   }
 

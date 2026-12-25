@@ -1,24 +1,70 @@
 <!doctype html>
-<!-- Companion assistant page for a website this project cannot change. -->
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><Site name> assistant</title>
-    <link rel="stylesheet" href="assistant.css">
-    <script type="module" src="site.js"></script>
-    <style>
-      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
-    </style>
-  </head>
-  <body>
-    <header>
-      <h1><Site name> assistant</h1>
-      <p>Answers come from the public pages of <a href="https://example.com/">example.com</a>, saved on TODO: date.
-        To order, book or pay, use the links the assistant gives you on the real site.</p>
-    </header>
-    <main>
-      <!-- Paste templates/assistant-section.html here. -->
-    </main>
-  </body>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mesh_bulletin: turn an urgent notice into a radio line | WarHeatMap Beam</title>
+  <meta name="description" content="A tiny agent network any agentic website can call to turn its own urgent notice into a 140-byte radio line for LoRa mesh networks, and check it. Part of WarHeatMap Beam. Open source.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <style>.notice{display:grid;gap:.6rem;max-width:40rem}.notice input,.notice textarea{font:inherit;padding:.5rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}#n-out{white-space:pre-wrap;word-break:break-word;min-height:1.5em}code{font-size:.95em}</style>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="wordmark" href="./">mesh_bulletin</a>
+    <nav aria-label="Main">
+      <a href="https://beam.warheatmap.app/">WarHeatMap Beam</a>
+      <a href="https://github.com/indicaindependent/beam">GitHub</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <h1>Turn an urgent notice into a radio line</h1>
+      <p class="lead">mesh_bulletin is a tiny agent network that any agentic website can call. Give it a notice and it returns one line of at most 140 bytes, ready for a LoRa mesh radio, plus a safety check.</p>
+    </section>
+    <section class="demo" aria-labelledby="try-h">
+      <h2 id="try-h">Try it</h2>
+      <form class="notice" id="n-form">
+        <label for="n-title">Title (a few words)</label>
+        <input id="n-title" maxlength="60" value="Water point">
+        <label for="n-body">What happened (plain words, region level)</label>
+        <textarea id="n-body" rows="2" maxlength="300">The north district water point is closed until Monday</textarea>
+        <button class="btn primary" type="submit">Make the line</button>
+      </form>
+      <pre class="line" id="n-out" aria-live="polite"></pre>
+      <p class="guard" id="n-verdict" role="status"></p>
+    </section>
+    <section aria-labelledby="rules-h">
+      <h2 id="rules-h">The rules</h2>
+      <ul>
+        <li>Lines start with <code>X1</code> and end with <code>| V0</code>: an unverified community notice.</li>
+        <li>They never carry WarHeatMap Beam's verified marks or event codes.</li>
+        <li>No streets, buildings or exact places. No safety advice of our own.</li>
+        <li>mesh_bulletin sends nothing. The site that calls it must check the line again before it goes on air.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="call-h">
+      <h2 id="call-h">Call it from your agentic website</h2>
+      <p>Add <code>https://mesh.warheatmap.app/mesh_bulletin</code> to an agent's <code>tools</code> and <code>https://mesh.warheatmap.app</code> to <code>allowed_peers</code>. Your visitor agrees on a card first. The network runs in their browser on their own key, and its one shared read, <code>pack_notice</code>, runs here in a hidden frame. It reads nothing from your page.</p>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask mesh_bulletin</h2>
+      <p class="assistant-note">Your messages go to the AI provider you choose in the settings below. Nothing is sent over the radio from here.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the form above.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="credits"><p>Part of WarHeatMap Beam, built by the ka-tet. Open source (Apache-2.0).</p></footer>
+</body>
 </html>

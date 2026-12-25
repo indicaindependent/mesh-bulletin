@@ -1,0 +1,17 @@
+{
+  "protocol": "beam-link/v1",
+  "exports": [
+    {
+      "network": "mesh_bulletin",
+      "front_man": "mesh_bulletin",
+      "aliases": [
+        "mesh_bulletin"
+      ],
+      "url": "mesh_bulletin"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
