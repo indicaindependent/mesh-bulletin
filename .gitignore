@@ -2,3 +2,5 @@ node_modules/
 .aw/
 *.log
 .DS_Store
+mesh-dist/
+.wrangler/
