@@ -1,6 +1,8 @@
+# no-transform: Cloudflare must not rewrite our HTML (it skips its injected JS detections script when the origin sends no-transform).
 # Security headers live HERE, in code (Dec 26 2026), not in Cloudflare zone rules, so the live site equals GitHub.
 /*
   Strict-Transport-Security: max-age=31536000
+  Cache-Control: no-transform
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=(), serial=(), bluetooth=(), interest-cohort=()
