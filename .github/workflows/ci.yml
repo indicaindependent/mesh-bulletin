@@ -48,7 +48,7 @@ jobs:
           node-version: 24
       - name: Official conformance check against the live site
         env:
-          LIVE_URL: ${{ vars.LIVE_URL || 'https://mesh.warheatmap.app' }}
+          LIVE_URL: ${{ vars.LIVE_URL || 'https://mesh.warheatmap.com' }}
         run: |
           if [ -z "$LIVE_URL" ]; then echo "LIVE_URL is not set yet (no live origin); skipping."; exit 0; fi
           git clone --filter=blob:none --quiet https://github.com/cognizant-ai-labs/agentic-web .aw
